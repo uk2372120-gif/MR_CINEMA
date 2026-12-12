@@ -35,6 +35,8 @@ section{padding:55px 7%;scroll-margin-top:90px}
 .form-group input:focus,.form-group select:focus{border-color:#d6b45b}
 .login-message,#message{color:#d6b45b;margin-top:15px;text-align:center;font-size:13px;line-height:1.5}
 .login-help{color:#888;font-size:12px;line-height:1.6;margin-top:20px;text-align:center}
+.auth-switch{color:#bbb;text-align:center;font-size:13px;margin-top:18px;line-height:1.8}
+.auth-switch button{background:none;border:0;color:#d6b45b;font-weight:bold;cursor:pointer}
 #adminPanel{background:#101010;border-top:1px solid #9b782b;border-bottom:1px solid #9b782b}
 .admin-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;margin-bottom:25px}
 .admin-heading h2{color:#d6b45b;font-size:28px}
@@ -53,8 +55,6 @@ section{padding:55px 7%;scroll-margin-top:90px}
 .empty-message{color:#999;padding:20px;border:1px dashed #55451f;border-radius:5px}
 footer{text-align:center;padding:30px 15px;color:#888;border-top:1px solid #55451f;background:#101010}
 footer span{color:#d6b45b}
-
-/* MR_CINEMA custom video player */
 .cinema-player{position:relative;background:#000;width:100%;overflow:hidden;aspect-ratio:16/9;isolation:isolate}
 .clip-card.vertical .cinema-player{aspect-ratio:9/16;max-height:520px}
 .cinema-player video{display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:#000}
@@ -64,7 +64,6 @@ footer span{color:#d6b45b}
 .player-time{font-size:11px;color:#eee;white-space:nowrap;font-variant-numeric:tabular-nums}
 .player-progress{flex:1;min-width:30px;accent-color:#d6b45b;cursor:pointer}
 .player-volume{width:65px;accent-color:#d6b45b;cursor:pointer}
-.player-spacer{flex:1}
 .player-settings{position:relative}
 .player-menu{display:none;position:absolute;right:0;bottom:38px;min-width:190px;padding:10px;background:#111;border:1px solid #9b782b;border-radius:6px;box-shadow:0 8px 25px #000;z-index:5}
 .player-menu.open{display:block}
@@ -76,7 +75,6 @@ footer span{color:#d6b45b}
 .cinema-player:fullscreen video{width:100%;height:100%;max-height:none}
 .cinema-player:fullscreen .player-controls{padding:45px 22px 20px}
 @media(max-width:520px){.player-volume{width:42px}.player-controls{gap:5px;padding:28px 7px 8px}.player-time{font-size:10px}.player-btn{font-size:15px}}
-
 @media(max-width:700px){header{justify-content:center}nav{justify-content:center;gap:13px}.hero{min-height:350px;padding:65px 7%}section{padding:40px 6%}.admin-form{padding:17px}}
 </style>
 </head>
@@ -89,15 +87,14 @@ footer span{color:#d6b45b}
 <a href="#movies" onclick="showHome()">Movies</a>
 <a href="#dramas" onclick="showHome()">Dramas</a>
 <a href="#series" onclick="showHome()">Series</a>
-<button class="nav-button" id="loginNavButton" onclick="showLogin()">LOGIN</button>
-<button class="nav-button" id="adminNavButton" onclick="showAdmin()">ADMIN PANEL</button>
+<button class="nav-button" id="loginNavButton" onclick="handleAccountButton()">LOGIN</button>
+<button class="nav-button" id="adminNavButton" onclick="showAdmin()" style="display:none">ADMIN PANEL</button>
 </nav>
 </header>
 
 <main id="mainContent">
 <div class="hero" id="home">
-<small>WELCOME TO</small>
-<h1>MR_CINEMA</h1>
+<small>WELCOME TO</small><h1>MR_CINEMA</h1>
 <p>Discover movies, dramas, series and daily entertainment clips in one cinematic destination.</p>
 <a class="gold-btn" href="#clips">EXPLORE NOW</a>
 </div>
@@ -109,14 +106,16 @@ footer span{color:#d6b45b}
 
 <section id="loginSection">
 <div class="login-box">
-<h2>WELCOME BACK</h2><p class="subtitle">Login to your MR_CINEMA account</p>
+<h2 id="authHeading">WELCOME BACK</h2>
+<p class="subtitle" id="authSubtitle">Login to your MR_CINEMA account</p>
 <form id="loginForm">
-<div class="form-group"><label for="email">Email Address</label><input type="email" id="email" placeholder="Enter your email" required></div>
-<div class="form-group"><label for="password">Password</label><input type="password" id="password" placeholder="Enter your password" required></div>
+<div class="form-group"><label for="email">Email Address</label><input type="email" id="email" placeholder="Enter your email" autocomplete="email" required></div>
+<div class="form-group"><label for="password">Password</label><input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" minlength="6" required></div>
 <button class="gold-btn" type="submit" id="loginButton" style="width:100%">LOG IN</button>
-<p id="loginMessage" class="login-message"></p>
+<p id="loginMessage" class="login-message" aria-live="polite"></p>
 </form>
-<p class="login-help">Use your authorized MR_CINEMA admin account.</p>
+<p class="auth-switch" id="authSwitch">Don't have an account? <button type="button" onclick="setAuthMode('signup')">CREATE ACCOUNT</button></p>
+<p class="login-help" id="loginHelp">Create an account to enjoy MR_CINEMA. Admin access is restricted to the authorized admin account.</p>
 <button class="close-button" onclick="showHome()" style="width:100%;margin-top:20px">BACK TO HOME</button>
 </div>
 </section>
@@ -139,17 +138,12 @@ footer span{color:#d6b45b}
 </form>
 <h2 class="section-title" style="margin-top:45px">MANAGE <span>CONTENT</span></h2>
 <div class="grid" id="adminClipsGrid"></div>
-<button class="close-button" id="logoutButton" type="button" style="margin-top:25px">LOG OUT</button>
+<button class="close-button" id="adminLogoutButton" type="button" style="margin-top:25px">LOG OUT</button>
 </section>
 <footer>© 2026 <span>MR_CINEMA</span> — All Rights Reserved.</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/*
-  MR_CINEMA cloud version.
-  Keep your existing Supabase project URL and publishable key below.
-  Never put a Supabase service_role/secret key in a browser file.
-*/
 const SUPABASE_URL = "https://uecijrpzpvhyeacbuofz.supabase.co";
 const SUPABASE_KEY = "sb_publishable_hLP5P6LOhMXzhlHtYLrZuw_cu6KqUZZ";
 const BUCKET_NAME = "mr-cinema-media";
@@ -157,7 +151,31 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
 let isAdmin = false;
+let authMode = "login";
 
+function updateHeader(){
+ const accountButton=document.getElementById("loginNavButton");
+ const adminButton=document.getElementById("adminNavButton");
+ accountButton.textContent=currentUser?"LOG OUT":"LOGIN";
+ adminButton.style.display=(currentUser&&isAdmin)?"inline-block":"none";
+}
+async function refreshAccount(user){
+ currentUser=user||null;
+ isAdmin=false;
+ if(currentUser){
+  try{
+   const {data,error}=await supabaseClient.rpc("is_admin");
+   isAdmin=!error&&data===true;
+  }catch(error){console.error("Admin check failed:",error);}
+ }
+ updateHeader();
+}
+async function handleAccountButton(){
+ if(currentUser){
+  await supabaseClient.auth.signOut();
+  currentUser=null;isAdmin=false;updateHeader();showHome();
+ }else showLogin();
+}
 function showHome(){
  document.getElementById("mainContent").style.display="block";
  document.getElementById("loginSection").style.display="none";
@@ -165,17 +183,30 @@ function showHome(){
  window.scrollTo(0,0);
 }
 function showLogin(){
+ setAuthMode("login");
  document.getElementById("mainContent").style.display="none";
  document.getElementById("adminPanel").style.display="none";
  document.getElementById("loginSection").style.display="flex";
  document.getElementById("loginMessage").textContent="";
  window.scrollTo(0,0);
 }
+function setAuthMode(mode){
+ authMode=mode;
+ const signup=mode==="signup";
+ document.getElementById("authHeading").textContent=signup?"CREATE ACCOUNT":"WELCOME BACK";
+ document.getElementById("authSubtitle").textContent=signup?"Join MR_CINEMA to watch entertainment":"Login to your MR_CINEMA account";
+ document.getElementById("loginButton").textContent=signup?"SIGN UP":"LOG IN";
+ document.getElementById("password").autocomplete=signup?"new-password":"current-password";
+ document.getElementById("authSwitch").innerHTML=signup
+  ? "Already have an account? <button type='button' onclick=\"setAuthMode('login')\">LOG IN</button>"
+  : "Don't have an account? <button type='button' onclick=\"setAuthMode('signup')\">CREATE ACCOUNT</button>";
+ document.getElementById("loginHelp").textContent="Email verification is required for new accounts. Admin access is restricted to the authorized admin account.";
+ document.getElementById("loginMessage").textContent="";
+}
 async function showAdmin(){
- if(!currentUser || !isAdmin){
-   showLogin();
-   document.getElementById("loginMessage").textContent="Please log in with the authorized admin account first.";
-   return;
+ if(!currentUser||!isAdmin){
+  showHome();
+  return;
  }
  document.getElementById("mainContent").style.display="none";
  document.getElementById("loginSection").style.display="none";
@@ -193,7 +224,7 @@ function storagePathFromUrl(url){
  try{
   const marker="/storage/v1/object/public/"+BUCKET_NAME+"/";
   const index=url.indexOf(marker);
-  return index>=0 ? decodeURIComponent(url.slice(index+marker.length)) : null;
+  return index>=0?decodeURIComponent(url.slice(index+marker.length)):null;
  }catch{return null;}
 }
 function formatPlayerTime(seconds){
@@ -202,17 +233,11 @@ function formatPlayerTime(seconds){
  return m+":"+String(s).padStart(2,"0");
 }
 function setupCinemaPlayer(player,video){
- const play=player.querySelector(".player-play");
- const progress=player.querySelector(".player-progress");
- const current=player.querySelector(".player-current");
- const duration=player.querySelector(".player-duration");
- const volume=player.querySelector(".player-volume");
- const settings=player.querySelector(".player-settings");
- const menu=player.querySelector(".player-menu");
- const settingsButton=player.querySelector(".player-settings-button");
- const fullscreen=player.querySelector(".player-fullscreen");
- const speedLabel=player.querySelector(".player-speed-label");
-
+ const play=player.querySelector(".player-play"),progress=player.querySelector(".player-progress");
+ const current=player.querySelector(".player-current"),duration=player.querySelector(".player-duration");
+ const volume=player.querySelector(".player-volume"),settings=player.querySelector(".player-settings");
+ const menu=player.querySelector(".player-menu"),settingsButton=player.querySelector(".player-settings-button");
+ const fullscreen=player.querySelector(".player-fullscreen"),speedLabel=player.querySelector(".player-speed-label");
  const updatePlay=()=>{play.textContent=video.paused?"▶":"❚❚";};
  play.addEventListener("click",()=>video.paused?video.play():video.pause());
  video.addEventListener("click",()=>video.paused?video.play():video.pause());
@@ -227,101 +252,74 @@ function setupCinemaPlayer(player,video){
  settingsButton.addEventListener("click",e=>{e.stopPropagation();menu.classList.toggle("open");});
  menu.addEventListener("click",e=>{
   const speed=e.target.closest("[data-speed]");
-  if(speed){video.playbackRate=Number(speed.dataset.speed);speedLabel.textContent=video.playbackRate+"x";menu.querySelectorAll("[data-speed]").forEach(b=>b.classList.toggle("active",b===speed));}
+  if(speed){
+   video.playbackRate=Number(speed.dataset.speed);
+   menu.querySelectorAll("[data-speed]").forEach(b=>b.classList.toggle("active",b===speed));
+  }
  });
  document.addEventListener("click",e=>{if(!settings.contains(e.target))menu.classList.remove("open");});
  fullscreen.addEventListener("click",async()=>{
-  try{if(!document.fullscreenElement){await player.requestFullscreen();}else{await document.exitFullscreen();}}
+  try{if(!document.fullscreenElement)await player.requestFullscreen();else await document.exitFullscreen();}
   catch(err){console.warn("Fullscreen is not available:",err);}
  });
  video.addEventListener("contextmenu",e=>e.preventDefault());
 }
 function createCard(item,admin=false){
  const card=el("article","clip-card "+item.video_format);
- const player=el("div","cinema-player");
- const video=el("video");
+ const player=el("div","cinema-player"),video=el("video");
  video.preload="metadata";video.src=item.video_url;video.playsInline=true;
  video.setAttribute("controlsList","nodownload noplaybackrate");
- video.setAttribute("disablePictureInPicture","");
- video.disablePictureInPicture=true;
+ video.setAttribute("disablePictureInPicture","");video.disablePictureInPicture=true;
  video.addEventListener("contextmenu",e=>e.preventDefault());
  if(item.thumbnail_url)video.poster=item.thumbnail_url;
  player.append(video);
  player.insertAdjacentHTML("beforeend",`
-  <div class="player-controls">
-   <button class="player-btn player-play" type="button" aria-label="Play or pause">▶</button>
-   <span class="player-time player-current">0:00</span>
-   <input class="player-progress" type="range" min="0" max="100" value="0" aria-label="Video progress">
-   <span class="player-time player-duration">0:00</span>
-   <input class="player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
-   <div class="player-settings">
-    <button class="player-btn player-settings-button" type="button" aria-label="Settings">⚙</button>
-    <div class="player-menu">
-     <strong>PLAYBACK SPEED</strong>
-     <button type="button" data-speed="0.5">0.5x</button>
-     <button type="button" data-speed="0.75">0.75x</button>
-     <button type="button" data-speed="1" class="active">Normal (1x)</button>
-     <button type="button" data-speed="1.25">1.25x</button>
-     <button type="button" data-speed="1.5">1.5x</button>
-     <button type="button" data-speed="1.75">1.75x</button>
-     <button type="button" data-speed="2">2x</button>
-     <strong>VIDEO QUALITY</strong>
-     <button type="button" class="active" disabled>Original quality</button>
-     <div class="quality-note">Additional quality options will appear when multiple video versions are available.</div>
-    </div>
-   </div>
-   <button class="player-btn player-fullscreen" type="button" aria-label="Fullscreen">⛶</button>
-  </div>`);
+ <div class="player-controls">
+ <button class="player-btn player-play" type="button" aria-label="Play or pause">▶</button>
+ <span class="player-time player-current">0:00</span>
+ <input class="player-progress" type="range" min="0" max="100" value="0" aria-label="Video progress">
+ <span class="player-time player-duration">0:00</span>
+ <input class="player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+ <div class="player-settings"><button class="player-btn player-settings-button" type="button" aria-label="Settings">⚙</button>
+ <div class="player-menu"><strong>PLAYBACK SPEED</strong>
+ <button type="button" data-speed="0.5">0.5x</button><button type="button" data-speed="0.75">0.75x</button>
+ <button type="button" data-speed="1" class="active">Normal (1x)</button><button type="button" data-speed="1.25">1.25x</button>
+ <button type="button" data-speed="1.5">1.5x</button><button type="button" data-speed="1.75">1.75x</button>
+ <button type="button" data-speed="2">2x</button><strong>VIDEO QUALITY</strong>
+ <button type="button" class="active" disabled>Original quality</button>
+ <div class="quality-note">Additional quality options will appear when multiple video versions are available.</div></div></div>
+ <button class="player-btn player-fullscreen" type="button" aria-label="Fullscreen">⛶</button></div>`);
  setupCinemaPlayer(player,video);
  const info=el("div","clip-info");
  info.append(el("h3","",item.title));
- if(item.category==="series"&&(item.season||item.episode)){
-  info.append(el("p","",[item.season,item.episode].filter(Boolean).join(" • ")));
- }
+ if(item.category==="series"&&(item.season||item.episode))info.append(el("p","",[item.season,item.episode].filter(Boolean).join(" • ")));
  info.append(el("p","",item.video_format==="vertical"?"Vertical Video":"Horizontal Video"));
  if(item.tiktok_url){
-  const link=el("a","","Watch on TikTok");
-  link.href=item.tiktok_url;link.target="_blank";link.rel="noopener noreferrer";info.append(link);
+  const link=el("a","","Watch on TikTok");link.href=item.tiktok_url;link.target="_blank";link.rel="noopener noreferrer";info.append(link);
  }
  if(admin){
-  const del=el("button","delete-button","DELETE CONTENT");
-  del.type="button";
+  const del=el("button","delete-button","DELETE CONTENT");del.type="button";
   del.addEventListener("click",async()=>{
    if(!confirm("Delete this content?"))return;
    del.disabled=true;
    try{
-    const videoPath=storagePathFromUrl(item.video_url);
-    const thumbPath=item.thumbnail_url?storagePathFromUrl(item.thumbnail_url):null;
-    const paths=[videoPath,thumbPath].filter(Boolean);
-    if(paths.length){
-     const {error:storageError}=await supabaseClient.storage.from(BUCKET_NAME).remove(paths);
-     if(storageError)throw storageError;
-    }
+    const paths=[storagePathFromUrl(item.video_url),item.thumbnail_url?storagePathFromUrl(item.thumbnail_url):null].filter(Boolean);
+    if(paths.length){const {error:storageError}=await supabaseClient.storage.from(BUCKET_NAME).remove(paths);if(storageError)throw storageError;}
     const {error}=await supabaseClient.from("content").delete().eq("id",item.id);
     if(error)throw error;
     await renderPublicContent();await renderAdminContent();
-   }catch(error){
-    alert("Delete failed: "+(error.message||"Please check Supabase policies."));
-    del.disabled=false;
-   }
+   }catch(error){alert("Delete failed: "+(error.message||"Please check Supabase policies."));del.disabled=false;}
   });
   info.append(del);
  }
- card.append(player,info);
- return card;
+ card.append(player,info);return card;
 }
 async function fetchPublished(){
  const {data,error}=await supabaseClient.from("content").select("*").eq("published",true).order("created_at",{ascending:false});
- if(error)throw error;
- return data||[];
+ if(error)throw error;return data||[];
 }
 async function renderPublicContent(){
- const destinations={
-  clips:document.getElementById("clipsGrid"),
-  movies:document.getElementById("moviesGrid"),
-  dramas:document.getElementById("dramasGrid"),
-  series:document.getElementById("seriesGrid")
- };
+ const destinations={clips:document.getElementById("clipsGrid"),movies:document.getElementById("moviesGrid"),dramas:document.getElementById("dramasGrid"),series:document.getElementById("seriesGrid")};
  Object.values(destinations).forEach(grid=>grid.replaceChildren());
  const labels={clips:"No daily clips added yet.",movies:"No movies added yet.",dramas:"No dramas added yet.",series:"No series added yet."};
  try{
@@ -337,8 +335,7 @@ async function renderPublicContent(){
  }
 }
 async function renderAdminContent(){
- const grid=document.getElementById("adminClipsGrid");
- grid.replaceChildren();
+ const grid=document.getElementById("adminClipsGrid");grid.replaceChildren();
  if(!currentUser||!isAdmin){grid.append(el("p","empty-message","Admin login required."));return;}
  const {data,error}=await supabaseClient.from("content").select("*").order("created_at",{ascending:false});
  if(error){grid.append(el("p","empty-message","Could not load admin content. Check admin database policies."));console.error(error);return;}
@@ -347,46 +344,41 @@ async function renderAdminContent(){
 }
 document.getElementById("loginForm").addEventListener("submit",async function(e){
  e.preventDefault();
- const button=document.getElementById("loginButton");
- const message=document.getElementById("loginMessage");
- button.disabled=true;button.textContent="LOGGING IN...";message.textContent="";
+ const button=document.getElementById("loginButton"),message=document.getElementById("loginMessage");
+ button.disabled=true;button.textContent=authMode==="signup"?"CREATING ACCOUNT...":"LOGGING IN...";message.textContent="";
  try{
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-  if(error)throw error;
-  currentUser=data.user;
-  const {data:adminResult,error:adminError}=await supabaseClient.rpc("is_admin");
-  if(adminError)throw new Error("Login worked, but admin verification failed. Check the is_admin() function and admin role setup.");
-  isAdmin=adminResult===true;
-  if(!isAdmin){
-   await supabaseClient.auth.signOut();currentUser=null;
-   throw new Error("This account is not authorized as an admin.");
+  const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
+  if(authMode==="signup"){
+   const {data,error}=await supabaseClient.auth.signUp({email,password});
+   if(error)throw error;
+   if(data.session){
+    await refreshAccount(data.user);
+    message.textContent="Account created successfully. You are now logged in.";
+    showHome();
+   }else{
+    message.textContent="Account created! Please check your email and click the verification link before logging in.";
+   }
+  }else{
+   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   await refreshAccount(data.user);
+   message.textContent=isAdmin?"Admin login successful!":"Login successful!";
+   showHome();
   }
-  message.textContent="Login successful!";
-  await showAdmin();
- }catch(error){message.textContent=error.message||"Login failed. Check your email and password.";}
- finally{button.disabled=false;button.textContent="LOG IN";}
+ }catch(error){message.textContent=error.message||"Something went wrong. Please try again.";}
+ finally{button.disabled=false;button.textContent=authMode==="signup"?"SIGN UP":"LOG IN";}
 });
 document.getElementById("clipCategory").addEventListener("change",function(){
  document.getElementById("seriesFields").style.display=this.value==="series"?"block":"none";
 });
-document.getElementById("logoutButton").addEventListener("click",async()=>{
- await supabaseClient.auth.signOut();
- currentUser=null;isAdmin=false;showHome();
-});
+document.getElementById("adminLogoutButton").addEventListener("click",handleAccountButton);
 document.getElementById("clipForm").addEventListener("submit",async function(e){
  e.preventDefault();
- const category=document.getElementById("clipCategory").value;
- const title=document.getElementById("clipTitle").value.trim();
- const format=document.getElementById("clipFormat").value;
- const video=document.getElementById("videoFile").files[0];
- const thumbnail=document.getElementById("thumbnailFile").files[0];
- const tiktok=document.getElementById("tiktokLink").value.trim();
- const season=document.getElementById("season").value.trim();
- const episode=document.getElementById("episode").value.trim();
- const message=document.getElementById("message");
- const button=document.getElementById("addButton");
+ const category=document.getElementById("clipCategory").value,title=document.getElementById("clipTitle").value.trim();
+ const format=document.getElementById("clipFormat").value,video=document.getElementById("videoFile").files[0];
+ const thumbnail=document.getElementById("thumbnailFile").files[0],tiktok=document.getElementById("tiktokLink").value.trim();
+ const season=document.getElementById("season").value.trim(),episode=document.getElementById("episode").value.trim();
+ const message=document.getElementById("message"),button=document.getElementById("addButton");
  if(!currentUser||!isAdmin){message.textContent="Admin login required.";return;}
  if(!title||!video){message.textContent="Enter a title and choose a video.";return;}
  if(video.size>100*1024*1024){message.textContent="Video must be under 100 MB.";return;}
@@ -403,7 +395,7 @@ document.getElementById("clipForm").addEventListener("submit",async function(e){
   uploadedVideoPath=folder+"/"+safeName(video);
   const {error:videoError}=await supabaseClient.storage.from(BUCKET_NAME).upload(uploadedVideoPath,video,{cacheControl:"3600",upsert:false,contentType:video.type||"video/mp4"});
   if(videoError)throw videoError;
-  const {data:videoPublic}=supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(uploadedVideoPath);
+  const videoPublic=supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(uploadedVideoPath);
   let thumbnailUrl=null;
   if(thumbnail){
    message.textContent="Uploading thumbnail...";
@@ -413,9 +405,8 @@ document.getElementById("clipForm").addEventListener("submit",async function(e){
    thumbnailUrl=supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(uploadedThumbPath).data.publicUrl;
   }
   message.textContent="Saving content details...";
-  const row={title,category,video_format:format,season:category==="series"?season:null,episode:category==="series"?episode:null,video_url:videoPublic.publicUrl,thumbnail_url:thumbnailUrl,tiktok_url:tiktok||null,published:true};
-  const {error:insertError}=await supabaseClient.from("content").insert(row);
-  if(insertError)throw insertError;
+  const row={title,category,video_format:format,season:category==="series"?season:null,episode:category==="series"?episode:null,video_url:videoPublic.data.publicUrl,thumbnail_url:thumbnailUrl,tiktok_url:tiktok||null,published:true};
+  const {error:insertError}=await supabaseClient.from("content").insert(row);if(insertError)throw insertError;
   this.reset();document.getElementById("seriesFields").style.display="none";
   message.textContent="Content uploaded successfully!";
   await renderPublicContent();await renderAdminContent();
@@ -426,15 +417,24 @@ document.getElementById("clipForm").addEventListener("submit",async function(e){
   message.textContent="Upload failed: "+(error.message||"Check Storage and database admin policies.");
  }finally{button.disabled=false;button.textContent="ADD CONTENT";}
 });
-async function initializeWebsite(){
- const {data:{session}}=await supabaseClient.auth.getSession();
- if(session){
-  currentUser=session.user;
-  const {data,error}=await supabaseClient.rpc("is_admin");
-  isAdmin=!error&&data===true;
+supabaseClient.auth.onAuthStateChange((event,session)=>{
+ currentUser=session?.user||null;
+ if(!currentUser)isAdmin=false;
+ updateHeader();
+ if(currentUser){
+  Promise.resolve().then(async()=>{
+   const {data,error}=await supabaseClient.rpc("is_admin");
+   isAdmin=!error&&data===true;updateHeader();
+  });
  }
+});
+async function initializeWebsite(){
+ const {data:{session},error}=await supabaseClient.auth.getSession();
+ if(error)console.error("Session check failed:",error);
+ await refreshAccount(session?.user||null);
  await renderPublicContent();
 }
+updateHeader();
 initializeWebsite();
 </script>
 </body>
