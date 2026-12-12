@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MR_CINEMA | Entertainment</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:#080808;color:#fff;font-family:Arial,sans-serif}
+header{min-height:75px;padding:18px 6%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:15px;background:#101010;border-bottom:1px solid #9b782b;position:sticky;top:0;z-index:100}
+.logo{color:#d6b45b;font-size:27px;font-weight:bold;letter-spacing:2px;text-decoration:none}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:17px}
+nav a{color:#ddd;text-decoration:none;font-size:14px;font-weight:bold;transition:.3s}
+nav a:hover{color:#d6b45b}
+.nav-button,.gold-btn{background:#d6b45b;color:#080808;padding:11px 17px;border:0;border-radius:3px;font-weight:bold;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.6;cursor:not-allowed}
+.hero{min-height:430px;padding:90px 8%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:linear-gradient(90deg,#080808 15%,#080808dd 55%,#08080855),radial-gradient(circle at 80% 40%,#71551d,#17120a 45%,#080808 75%)}
+.hero small{color:#d6b45b;letter-spacing:4px;margin-bottom:18px}
+.hero h1{font-size:clamp(38px,7vw,65px);margin-bottom:18px}
+.hero p{color:#bbb;line-height:1.7;max-width:550px;margin-bottom:28px}
+section{padding:55px 7%;scroll-margin-top:90px}
+.section-title{font-size:27px;margin-bottom:25px;border-left:4px solid #d6b45b;padding-left:13px}
+.section-title span{color:#d6b45b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px}
+#loginSection,#adminPanel{display:none}
+#loginSection{min-height:65vh;align-items:center;justify-content:center;background:radial-gradient(circle,#211a0c,#080808 65%)}
+.login-box{width:100%;max-width:420px;padding:35px;background:#141414;border:1px solid #80672e;border-radius:8px}
+.login-box h2{text-align:center;color:#d6b45b;margin-bottom:10px}
+.subtitle{text-align:center;color:#999;margin-bottom:28px;font-size:14px}
+.form-group{margin-bottom:18px}
+.form-group label{display:block;color:#d6b45b;font-weight:bold;margin-bottom:9px}
+.form-group input,.form-group select{width:100%;padding:13px;background:#080808;border:1px solid #55451f;border-radius:4px;color:#fff;outline:none}
+.form-group input:focus,.form-group select:focus{border-color:#d6b45b}
+.login-message,#message{color:#d6b45b;margin-top:15px;text-align:center;font-size:13px;line-height:1.5}
+.login-help{color:#888;font-size:12px;line-height:1.6;margin-top:20px;text-align:center}
+#adminPanel{background:#101010;border-top:1px solid #9b782b;border-bottom:1px solid #9b782b}
+.admin-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;margin-bottom:25px}
+.admin-heading h2{color:#d6b45b;font-size:28px}
+.admin-note{color:#aaa;line-height:1.6;font-size:13px;margin-bottom:25px}
+.admin-form{max-width:750px;background:#171717;border:1px solid #55451f;padding:25px;border-radius:7px}
+.close-button,.delete-button{background:#292929;color:#fff;border:1px solid #55451f;padding:10px 15px;border-radius:3px;cursor:pointer}
+.delete-button{background:#501d1d;border-color:#8b3535;margin-top:12px}
+.clip-card{background:#141414;border:1px solid #3d321b;border-radius:6px;overflow:hidden}
+.clip-card video{display:block;width:100%;background:#000;object-fit:contain;max-height:420px}
+.clip-card.vertical video{max-height:420px}
+.clip-card.horizontal video{aspect-ratio:16/9}
+.clip-info{padding:17px}
+.clip-info h3{margin-bottom:8px}
+.clip-info p{color:#aaa;font-size:13px;margin-bottom:9px}
+.clip-info a{display:inline-block;color:#d6b45b;margin-top:5px;text-decoration:none;font-weight:bold}
+.empty-message{color:#999;padding:20px;border:1px dashed #55451f;border-radius:5px}
+footer{text-align:center;padding:30px 15px;color:#888;border-top:1px solid #55451f;background:#101010}
+footer span{color:#d6b45b}
+
+/* MR_CINEMA custom video player */
+.cinema-player{position:relative;background:#000;width:100%;overflow:hidden;aspect-ratio:16/9;isolation:isolate}
+.clip-card.vertical .cinema-player{aspect-ratio:9/16;max-height:520px}
+.cinema-player video{display:block;width:100%;height:100%;max-height:none;object-fit:contain;background:#000}
+.player-controls{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:34px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.92));opacity:1;transition:opacity .2s}
+.player-btn{border:0;background:transparent;color:#fff;cursor:pointer;font-size:17px;line-height:1;padding:5px}
+.player-btn:hover{color:#d6b45b}
+.player-time{font-size:11px;color:#eee;white-space:nowrap;font-variant-numeric:tabular-nums}
+.player-progress{flex:1;min-width:30px;accent-color:#d6b45b;cursor:pointer}
+.player-volume{width:65px;accent-color:#d6b45b;cursor:pointer}
+.player-spacer{flex:1}
+.player-settings{position:relative}
+.player-menu{display:none;position:absolute;right:0;bottom:38px;min-width:190px;padding:10px;background:#111;border:1px solid #9b782b;border-radius:6px;box-shadow:0 8px 25px #000;z-index:5}
+.player-menu.open{display:block}
+.player-menu strong{display:block;color:#d6b45b;font-size:12px;padding:5px 7px 9px}
+.player-menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#eee;padding:8px 7px;border-radius:3px;cursor:pointer;font-size:13px}
+.player-menu button:hover,.player-menu button.active{background:#302713;color:#e4c36c}
+.player-menu .quality-note{font-size:11px;color:#999;line-height:1.4;padding:7px}
+.cinema-player:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;max-height:none;background:#000}
+.cinema-player:fullscreen video{width:100%;height:100%;max-height:none}
+.cinema-player:fullscreen .player-controls{padding:45px 22px 20px}
+@media(max-width:520px){.player-volume{width:42px}.player-controls{gap:5px;padding:28px 7px 8px}.player-time{font-size:10px}.player-btn{font-size:15px}}
+
+@media(max-width:700px){header{justify-content:center}nav{justify-content:center;gap:13px}.hero{min-height:350px;padding:65px 7%}section{padding:40px 6%}.admin-form{padding:17px}}
+</style>
+</head>
+<body>
+<header>
+<a href="#home" class="logo" onclick="showHome()">MR_CINEMA</a>
+<nav>
+<a href="#home" onclick="showHome()">Home</a>
+<a href="#clips" onclick="showHome()">Daily Clips</a>
+<a href="#movies" onclick="showHome()">Movies</a>
+<a href="#dramas" onclick="showHome()">Dramas</a>
+<a href="#series" onclick="showHome()">Series</a>
+<button class="nav-button" id="loginNavButton" onclick="showLogin()">LOGIN</button>
+<button class="nav-button" id="adminNavButton" onclick="showAdmin()">ADMIN PANEL</button>
+</nav>
+</header>
+
+<main id="mainContent">
+<div class="hero" id="home">
+<small>WELCOME TO</small>
+<h1>MR_CINEMA</h1>
+<p>Discover movies, dramas, series and daily entertainment clips in one cinematic destination.</p>
+<a class="gold-btn" href="#clips">EXPLORE NOW</a>
+</div>
+<section id="clips"><h2 class="section-title">DAILY <span>CLIPS</span></h2><div class="grid" id="clipsGrid"></div></section>
+<section id="movies"><h2 class="section-title">OUR <span>MOVIES</span></h2><div class="grid" id="moviesGrid"></div></section>
+<section id="dramas"><h2 class="section-title">OUR <span>DRAMAS</span></h2><div class="grid" id="dramasGrid"></div></section>
+<section id="series"><h2 class="section-title">OUR <span>SERIES</span></h2><div class="grid" id="seriesGrid"></div></section>
+</main>
+
+<section id="loginSection">
+<div class="login-box">
+<h2>WELCOME BACK</h2><p class="subtitle">Login to your MR_CINEMA account</p>
+<form id="loginForm">
+<div class="form-group"><label for="email">Email Address</label><input type="email" id="email" placeholder="Enter your email" required></div>
+<div class="form-group"><label for="password">Password</label><input type="password" id="password" placeholder="Enter your password" required></div>
+<button class="gold-btn" type="submit" id="loginButton" style="width:100%">LOG IN</button>
+<p id="loginMessage" class="login-message"></p>
+</form>
+<p class="login-help">Use your authorized MR_CINEMA admin account.</p>
+<button class="close-button" onclick="showHome()" style="width:100%;margin-top:20px">BACK TO HOME</button>
+</div>
+</section>
+
+<section id="adminPanel">
+<div class="admin-heading"><h2>ADMIN PANEL</h2><button class="close-button" onclick="showHome()">CLOSE</button></div>
+<p class="admin-note">Select a category to automatically place your content in the correct website section. Only add videos you own or have permission to publish.</p>
+<form class="admin-form" id="clipForm">
+<div class="form-group"><label for="clipCategory">Content Category</label><select id="clipCategory" required><option value="clips">Daily Clips</option><option value="movies">Movies</option><option value="dramas">Dramas</option><option value="series">Series</option></select></div>
+<div class="form-group"><label for="clipTitle">Content Title</label><input type="text" id="clipTitle" placeholder="Enter movie, drama or clip title" required></div>
+<div id="seriesFields" style="display:none">
+<div class="form-group"><label for="season">Season (Optional)</label><input type="text" id="season" placeholder="Example: Season 1"></div>
+<div class="form-group"><label for="episode">Episode (Optional)</label><input type="text" id="episode" placeholder="Example: Episode 1"></div>
+</div>
+<div class="form-group"><label for="clipFormat">Video Format</label><select id="clipFormat"><option value="vertical">Vertical Video</option><option value="horizontal">Horizontal Video</option></select></div>
+<div class="form-group"><label for="videoFile">Select Video</label><input type="file" id="videoFile" accept="video/mp4,video/webm,video/ogg" required></div>
+<div class="form-group"><label for="thumbnailFile">Select Thumbnail (Optional)</label><input type="file" id="thumbnailFile" accept="image/*"></div>
+<div class="form-group"><label for="tiktokLink">TikTok Video Link (Optional)</label><input type="url" id="tiktokLink" placeholder="https://www.tiktok.com/..."></div>
+<button class="gold-btn" type="submit" id="addButton">ADD CONTENT</button><p id="message"></p>
+</form>
+<h2 class="section-title" style="margin-top:45px">MANAGE <span>CONTENT</span></h2>
+<div class="grid" id="adminClipsGrid"></div>
+<button class="close-button" id="logoutButton" type="button" style="margin-top:25px">LOG OUT</button>
+</section>
+<footer>© 2026 <span>MR_CINEMA</span> — All Rights Reserved.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/*
+  MR_CINEMA cloud version.
+  Keep your existing Supabase project URL and publishable key below.
+  Never put a Supabase service_role/secret key in a browser file.
+*/
+const SUPABASE_URL = "https://uecijrpzpvhyeacbuofz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_hLP5P6LOhMXzhlHtYLrZuw_cu6KqUZZ";
+const BUCKET_NAME = "mr-cinema-media";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let isAdmin = false;
+
+function showHome(){
+ document.getElementById("mainContent").style.display="block";
+ document.getElementById("loginSection").style.display="none";
+ document.getElementById("adminPanel").style.display="none";
+ window.scrollTo(0,0);
+}
+function showLogin(){
+ document.getElementById("mainContent").style.display="none";
+ document.getElementById("adminPanel").style.display="none";
+ document.getElementById("loginSection").style.display="flex";
+ document.getElementById("loginMessage").textContent="";
+ window.scrollTo(0,0);
+}
+async function showAdmin(){
+ if(!currentUser || !isAdmin){
+   showLogin();
+   document.getElementById("loginMessage").textContent="Please log in with the authorized admin account first.";
+   return;
+ }
+ document.getElementById("mainContent").style.display="none";
+ document.getElementById("loginSection").style.display="none";
+ document.getElementById("adminPanel").style.display="block";
+ window.scrollTo(0,0);
+ await renderAdminContent();
+}
+function el(tag,cls,text){
+ const node=document.createElement(tag);
+ if(cls)node.className=cls;
+ if(text!==undefined)node.textContent=text;
+ return node;
+}
+function storagePathFromUrl(url){
+ try{
+  const marker="/storage/v1/object/public/"+BUCKET_NAME+"/";
+  const index=url.indexOf(marker);
+  return index>=0 ? decodeURIComponent(url.slice(index+marker.length)) : null;
+ }catch{return null;}
+}
+function formatPlayerTime(seconds){
+ if(!Number.isFinite(seconds))return "0:00";
+ const m=Math.floor(seconds/60),s=Math.floor(seconds%60);
+ return m+":"+String(s).padStart(2,"0");
+}
+function setupCinemaPlayer(player,video){
+ const play=player.querySelector(".player-play");
+ const progress=player.querySelector(".player-progress");
+ const current=player.querySelector(".player-current");
+ const duration=player.querySelector(".player-duration");
+ const volume=player.querySelector(".player-volume");
+ const settings=player.querySelector(".player-settings");
+ const menu=player.querySelector(".player-menu");
+ const settingsButton=player.querySelector(".player-settings-button");
+ const fullscreen=player.querySelector(".player-fullscreen");
+ const speedLabel=player.querySelector(".player-speed-label");
+
+ const updatePlay=()=>{play.textContent=video.paused?"▶":"❚❚";};
+ play.addEventListener("click",()=>video.paused?video.play():video.pause());
+ video.addEventListener("click",()=>video.paused?video.play():video.pause());
+ video.addEventListener("play",updatePlay);video.addEventListener("pause",updatePlay);
+ video.addEventListener("loadedmetadata",()=>{duration.textContent=formatPlayerTime(video.duration);});
+ video.addEventListener("timeupdate",()=>{
+  current.textContent=formatPlayerTime(video.currentTime);
+  progress.value=video.duration?String(video.currentTime/video.duration*100):"0";
+ });
+ progress.addEventListener("input",()=>{if(video.duration)video.currentTime=(Number(progress.value)/100)*video.duration;});
+ volume.addEventListener("input",()=>{video.volume=Number(volume.value);video.muted=video.volume===0;});
+ settingsButton.addEventListener("click",e=>{e.stopPropagation();menu.classList.toggle("open");});
+ menu.addEventListener("click",e=>{
+  const speed=e.target.closest("[data-speed]");
+  if(speed){video.playbackRate=Number(speed.dataset.speed);speedLabel.textContent=video.playbackRate+"x";menu.querySelectorAll("[data-speed]").forEach(b=>b.classList.toggle("active",b===speed));}
+ });
+ document.addEventListener("click",e=>{if(!settings.contains(e.target))menu.classList.remove("open");});
+ fullscreen.addEventListener("click",async()=>{
+  try{if(!document.fullscreenElement){await player.requestFullscreen();}else{await document.exitFullscreen();}}
+  catch(err){console.warn("Fullscreen is not available:",err);}
+ });
+ video.addEventListener("contextmenu",e=>e.preventDefault());
+}
+function createCard(item,admin=false){
+ const card=el("article","clip-card "+item.video_format);
+ const player=el("div","cinema-player");
+ const video=el("video");
+ video.preload="metadata";video.src=item.video_url;video.playsInline=true;
+ video.setAttribute("controlsList","nodownload noplaybackrate");
+ video.setAttribute("disablePictureInPicture","");
+ video.disablePictureInPicture=true;
+ video.addEventListener("contextmenu",e=>e.preventDefault());
+ if(item.thumbnail_url)video.poster=item.thumbnail_url;
+ player.append(video);
+ player.insertAdjacentHTML("beforeend",`
+  <div class="player-controls">
+   <button class="player-btn player-play" type="button" aria-label="Play or pause">▶</button>
+   <span class="player-time player-current">0:00</span>
+   <input class="player-progress" type="range" min="0" max="100" value="0" aria-label="Video progress">
+   <span class="player-time player-duration">0:00</span>
+   <input class="player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+   <div class="player-settings">
+    <button class="player-btn player-settings-button" type="button" aria-label="Settings">⚙</button>
+    <div class="player-menu">
+     <strong>PLAYBACK SPEED</strong>
+     <button type="button" data-speed="0.5">0.5x</button>
+     <button type="button" data-speed="0.75">0.75x</button>
+     <button type="button" data-speed="1" class="active">Normal (1x)</button>
+     <button type="button" data-speed="1.25">1.25x</button>
+     <button type="button" data-speed="1.5">1.5x</button>
+     <button type="button" data-speed="1.75">1.75x</button>
+     <button type="button" data-speed="2">2x</button>
+     <strong>VIDEO QUALITY</strong>
+     <button type="button" class="active" disabled>Original quality</button>
+     <div class="quality-note">Additional quality options will appear when multiple video versions are available.</div>
+    </div>
+   </div>
+   <button class="player-btn player-fullscreen" type="button" aria-label="Fullscreen">⛶</button>
+  </div>`);
+ setupCinemaPlayer(player,video);
+ const info=el("div","clip-info");
+ info.append(el("h3","",item.title));
+ if(item.category==="series"&&(item.season||item.episode)){
+  info.append(el("p","",[item.season,item.episode].filter(Boolean).join(" • ")));
+ }
+ info.append(el("p","",item.video_format==="vertical"?"Vertical Video":"Horizontal Video"));
+ if(item.tiktok_url){
+  const link=el("a","","Watch on TikTok");
+  link.href=item.tiktok_url;link.target="_blank";link.rel="noopener noreferrer";info.append(link);
+ }
+ if(admin){
+  const del=el("button","delete-button","DELETE CONTENT");
+  del.type="button";
+  del.addEventListener("click",async()=>{
+   if(!confirm("Delete this content?"))return;
+   del.disabled=true;
+   try{
+    const videoPath=storagePathFromUrl(item.video_url);
+    const thumbPath=item.thumbnail_url?storagePathFromUrl(item.thumbnail_url):null;
+    const paths=[videoPath,thumbPath].filter(Boolean);
+    if(paths.length){
+     const {error:storageError}=await supabaseClient.storage.from(BUCKET_NAME).remove(paths);
+     if(storageError)throw storageError;
+    }
+    const {error}=await supabaseClient.from("content").delete().eq("id",item.id);
+    if(error)throw error;
+    await renderPublicContent();await renderAdminContent();
+   }catch(error){
+    alert("Delete failed: "+(error.message||"Please check Supabase policies."));
+    del.disabled=false;
+   }
+  });
+  info.append(del);
+ }
+ card.append(player,info);
+ return card;
+}
+async function fetchPublished(){
+ const {data,error}=await supabaseClient.from("content").select("*").eq("published",true).order("created_at",{ascending:false});
+ if(error)throw error;
+ return data||[];
+}
+async function renderPublicContent(){
+ const destinations={
+  clips:document.getElementById("clipsGrid"),
+  movies:document.getElementById("moviesGrid"),
+  dramas:document.getElementById("dramasGrid"),
+  series:document.getElementById("seriesGrid")
+ };
+ Object.values(destinations).forEach(grid=>grid.replaceChildren());
+ const labels={clips:"No daily clips added yet.",movies:"No movies added yet.",dramas:"No dramas added yet.",series:"No series added yet."};
+ try{
+  const items=await fetchPublished();
+  Object.entries(destinations).forEach(([category,grid])=>{
+   const selected=items.filter(item=>item.category===category);
+   if(!selected.length)grid.append(el("p","empty-message",labels[category]));
+   selected.forEach(item=>grid.append(createCard(item)));
+  });
+ }catch(error){
+  Object.values(destinations).forEach(grid=>grid.append(el("p","empty-message","Content could not load. Please check the database connection and read policy.")));
+  console.error("Public content load error:",error);
+ }
+}
+async function renderAdminContent(){
+ const grid=document.getElementById("adminClipsGrid");
+ grid.replaceChildren();
+ if(!currentUser||!isAdmin){grid.append(el("p","empty-message","Admin login required."));return;}
+ const {data,error}=await supabaseClient.from("content").select("*").order("created_at",{ascending:false});
+ if(error){grid.append(el("p","empty-message","Could not load admin content. Check admin database policies."));console.error(error);return;}
+ if(!data.length){grid.append(el("p","empty-message","No content added yet."));return;}
+ data.forEach(item=>grid.append(createCard(item,true)));
+}
+document.getElementById("loginForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const button=document.getElementById("loginButton");
+ const message=document.getElementById("loginMessage");
+ button.disabled=true;button.textContent="LOGGING IN...";message.textContent="";
+ try{
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  currentUser=data.user;
+  const {data:adminResult,error:adminError}=await supabaseClient.rpc("is_admin");
+  if(adminError)throw new Error("Login worked, but admin verification failed. Check the is_admin() function and admin role setup.");
+  isAdmin=adminResult===true;
+  if(!isAdmin){
+   await supabaseClient.auth.signOut();currentUser=null;
+   throw new Error("This account is not authorized as an admin.");
+  }
+  message.textContent="Login successful!";
+  await showAdmin();
+ }catch(error){message.textContent=error.message||"Login failed. Check your email and password.";}
+ finally{button.disabled=false;button.textContent="LOG IN";}
+});
+document.getElementById("clipCategory").addEventListener("change",function(){
+ document.getElementById("seriesFields").style.display=this.value==="series"?"block":"none";
+});
+document.getElementById("logoutButton").addEventListener("click",async()=>{
+ await supabaseClient.auth.signOut();
+ currentUser=null;isAdmin=false;showHome();
+});
+document.getElementById("clipForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+ const category=document.getElementById("clipCategory").value;
+ const title=document.getElementById("clipTitle").value.trim();
+ const format=document.getElementById("clipFormat").value;
+ const video=document.getElementById("videoFile").files[0];
+ const thumbnail=document.getElementById("thumbnailFile").files[0];
+ const tiktok=document.getElementById("tiktokLink").value.trim();
+ const season=document.getElementById("season").value.trim();
+ const episode=document.getElementById("episode").value.trim();
+ const message=document.getElementById("message");
+ const button=document.getElementById("addButton");
+ if(!currentUser||!isAdmin){message.textContent="Admin login required.";return;}
+ if(!title||!video){message.textContent="Enter a title and choose a video.";return;}
+ if(video.size>100*1024*1024){message.textContent="Video must be under 100 MB.";return;}
+ if(thumbnail&&thumbnail.size>10*1024*1024){message.textContent="Thumbnail must be under 10 MB.";return;}
+ if(tiktok){
+  try{const url=new URL(tiktok);if(!["tiktok.com","www.tiktok.com","vm.tiktok.com","vt.tiktok.com"].includes(url.hostname)){message.textContent="Please enter a valid TikTok link.";return;}}
+  catch{message.textContent="Please enter a valid TikTok link.";return;}
+ }
+ button.disabled=true;button.textContent="UPLOADING...";message.textContent="Uploading video to cloud...";
+ let uploadedVideoPath=null,uploadedThumbPath=null;
+ try{
+  const safeName=file=>file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const folder=currentUser.id+"/"+Date.now()+"-"+crypto.randomUUID();
+  uploadedVideoPath=folder+"/"+safeName(video);
+  const {error:videoError}=await supabaseClient.storage.from(BUCKET_NAME).upload(uploadedVideoPath,video,{cacheControl:"3600",upsert:false,contentType:video.type||"video/mp4"});
+  if(videoError)throw videoError;
+  const {data:videoPublic}=supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(uploadedVideoPath);
+  let thumbnailUrl=null;
+  if(thumbnail){
+   message.textContent="Uploading thumbnail...";
+   uploadedThumbPath=folder+"/thumbnail-"+safeName(thumbnail);
+   const {error:thumbError}=await supabaseClient.storage.from(BUCKET_NAME).upload(uploadedThumbPath,thumbnail,{cacheControl:"3600",upsert:false,contentType:thumbnail.type});
+   if(thumbError)throw thumbError;
+   thumbnailUrl=supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(uploadedThumbPath).data.publicUrl;
+  }
+  message.textContent="Saving content details...";
+  const row={title,category,video_format:format,season:category==="series"?season:null,episode:category==="series"?episode:null,video_url:videoPublic.publicUrl,thumbnail_url:thumbnailUrl,tiktok_url:tiktok||null,published:true};
+  const {error:insertError}=await supabaseClient.from("content").insert(row);
+  if(insertError)throw insertError;
+  this.reset();document.getElementById("seriesFields").style.display="none";
+  message.textContent="Content uploaded successfully!";
+  await renderPublicContent();await renderAdminContent();
+ }catch(error){
+  console.error("Upload error:",error);
+  const cleanup=[uploadedVideoPath,uploadedThumbPath].filter(Boolean);
+  if(cleanup.length)await supabaseClient.storage.from(BUCKET_NAME).remove(cleanup);
+  message.textContent="Upload failed: "+(error.message||"Check Storage and database admin policies.");
+ }finally{button.disabled=false;button.textContent="ADD CONTENT";}
+});
+async function initializeWebsite(){
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ if(session){
+  currentUser=session.user;
+  const {data,error}=await supabaseClient.rpc("is_admin");
+  isAdmin=!error&&data===true;
+ }
+ await renderPublicContent();
+}
+initializeWebsite();
+</script>
+</body>
+</html>
