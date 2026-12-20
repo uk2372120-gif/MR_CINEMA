@@ -84,6 +84,7 @@
  <div class="form-group"><label for="songTrailer">RELATED TRAILER (OPTIONAL)</label><select id="songTrailer"><option value="">Select related trailer</option></select></div>
  <div class="form-group"><label for="songFile">SONG VIDEO FILE</label><input id="songFile" type="file" accept="video/mp4,video/webm,video/ogg" required><small style="display:block;color:#999;margin-top:7px">Upload the song video (MP4, WebM or OGG).</small></div>
  <div class="form-group"><label for="songCover">COVER IMAGE (OPTIONAL)</label><input id="songCover" type="file" accept="image/*"></div>
+ <div class="form-group"><label for="songTikTokLink">TIKTOK LINK (OPTIONAL)</label><input id="songTikTokLink" type="url" placeholder="https://www.tiktok.com/@.../video/..."></div>
  <button class="gold-btn" type="submit" id="songUploadButton">UPLOAD SONG</button><p id="songMessage" aria-live="polite"></p>
 </form>
 <h2 class="section-title" style="margin:45px auto 25px;max-width:1000px">MANAGE <span>SONGS</span></h2><div class="grid" id="adminSongsGrid"></div>
@@ -231,12 +232,23 @@ function createCard(item,admin=false){
 }
 
 function createSongCard(item,admin=false){
- const card=el("article","clip-card"),info=el("div","clip-info"),video=document.createElement("video");
- video.controls=true;video.preload="metadata";video.playsInline=true;video.src=item.video_url;video.style.cssText="display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;";
- if(item.thumbnail_url){const cover=document.createElement("img");cover.src=item.thumbnail_url;cover.alt=item.title+" cover";cover.style.cssText="width:100%;aspect-ratio:16/9;object-fit:cover;display:block";card.append(cover);}
- info.append(el("h3","",item.title||"Untitled Song"));if(item.description)info.append(el("p","",item.description));
- if(admin){const del=el("button","delete-button","DELETE SONG");del.type="button";del.addEventListener("click",async()=>{if(!confirm("Delete this song?"))return;del.disabled=true;try{const paths=[storagePathFromUrl(item.video_url),item.thumbnail_url?storagePathFromUrl(item.thumbnail_url):null].filter(Boolean);if(paths.length){const {error}=await supabaseClient.storage.from(BUCKET_NAME).remove(paths);if(error)throw error;}const {error}=await supabaseClient.from("content").delete().eq("id",item.id);if(error)throw error;await renderSongs();await renderAdminSongs();}catch(err){alert("Delete failed: "+(err.message||"Check admin policies."));del.disabled=false;}});info.append(del);}
- card.append(video,info);return card;
+ const card=el("article","clip-card horizontal"),player=el("div","cinema-player"),video=document.createElement("video");
+ video.preload="metadata";video.playsInline=true;video.src=item.video_url;video.setAttribute("controlsList","nodownload noplaybackrate");video.disablePictureInPicture=true;
+ if(item.thumbnail_url)video.poster=item.thumbnail_url;
+ player.append(video);
+ player.insertAdjacentHTML("beforeend",`<div class="player-controls"><button class="player-btn player-play" type="button" aria-label="Play or pause">▶</button><span class="player-time player-current">0:00</span><input class="player-progress" type="range" min="0" max="100" value="0" aria-label="Video progress"><span class="player-time player-duration">0:00</span><input class="player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"><div class="player-settings"><button class="player-btn player-settings-button" type="button" aria-label="Settings">⚙</button><div class="player-menu"><strong>PLAYBACK SPEED</strong><button type="button" data-speed="0.5">0.5x</button><button type="button" data-speed="0.75">0.75x</button><button type="button" data-speed="1" class="active">Normal (1x)</button><button type="button" data-speed="1.25">1.25x</button><button type="button" data-speed="1.5">1.5x</button><button type="button" data-speed="1.75">1.75x</button><button type="button" data-speed="2">2x</button></div></div><button class="player-btn player-fullscreen" type="button" aria-label="Fullscreen">⛶</button></div>`);
+ setupCinemaPlayer(player,video);
+ const info=el("div","clip-info");
+ info.append(el("h3","",item.title||"Untitled Song"));
+ info.append(el("p","","OFFICIAL SOUNDTRACK"));
+ if(item.description)info.append(el("p","",item.description));
+ if(item.tiktok_url){const link=el("a","","VIEW TIKTOK POST →");link.href=item.tiktok_url;link.target="_blank";link.rel="noopener noreferrer";info.append(link);}
+ if(admin){
+  const del=el("button","delete-button","DELETE SONG");del.type="button";
+  del.addEventListener("click",async()=>{if(!confirm("Delete this song?"))return;del.disabled=true;try{const paths=[storagePathFromUrl(item.video_url),item.thumbnail_url?storagePathFromUrl(item.thumbnail_url):null].filter(Boolean);if(paths.length){const {error}=await supabaseClient.storage.from(BUCKET_NAME).remove(paths);if(error)throw error;}const {error}=await supabaseClient.from("content").delete().eq("id",item.id);if(error)throw error;await renderSongs();await renderAdminSongs();}catch(err){alert("Delete failed: "+(err.message||"Check admin policies."));del.disabled=false;}});
+  info.append(del);
+ }
+ card.append(player,info);return card;
 }
 async function fetchSongs(admin=false){let q=supabaseClient.from("content").select("*").eq("category","songs").order("created_at",{ascending:false});if(!admin)q=q.eq("published",true);const {data,error}=await q;if(error)throw error;return data||[];}
 async function renderSongs(){const grid=document.getElementById("songsGrid");grid.replaceChildren();try{const songs=await fetchSongs();if(!songs.length){grid.append(el("p","empty-message","No songs are available yet."));return;}songs.forEach(song=>grid.append(createSongCard(song)));}catch(err){console.error("Songs load error:",err);grid.append(el("p","empty-message","Songs could not load. Check database read policies."));}}
@@ -354,11 +366,11 @@ document.getElementById("clipForm").addEventListener("submit",async function(e){
 
 
 document.getElementById("songForm").addEventListener("submit",async function(e){
- e.preventDefault();const button=document.getElementById("songUploadButton"),message=document.getElementById("songMessage"),file=document.getElementById("songFile").files[0],cover=document.getElementById("songCover").files[0],title=document.getElementById("songTitle").value.trim(),artist=document.getElementById("songArtist").value.trim(),related=document.getElementById("songTrailer").selectedOptions[0]?.textContent||"";
- if(!currentUser||!isAdmin){message.textContent="Admin login required.";return;}if(!file||!title){message.textContent="Enter song name and choose a song video.";return;}if(!file.type.startsWith("video/")){message.textContent="Please select a valid video file.";return;}if(file.size>100*1024*1024){message.textContent="Song video must be under 100 MB.";return;}if(cover&&cover.size>10*1024*1024){message.textContent="Cover image must be under 10 MB.";return;}
+ e.preventDefault();const button=document.getElementById("songUploadButton"),message=document.getElementById("songMessage"),file=document.getElementById("songFile").files[0],cover=document.getElementById("songCover").files[0],title=document.getElementById("songTitle").value.trim(),artist=document.getElementById("songArtist").value.trim(),related=document.getElementById("songTrailer").selectedOptions[0]?.textContent||"",tiktok=document.getElementById("songTikTokLink").value.trim();
+ if(!currentUser||!isAdmin){message.textContent="Admin login required.";return;}if(!file||!title){message.textContent="Enter song name and choose a song video.";return;}if(!file.type.startsWith("video/")){message.textContent="Please select a valid video file.";return;}if(tiktok){try{const u=new URL(tiktok);if(!["tiktok.com","www.tiktok.com","vm.tiktok.com","vt.tiktok.com"].includes(u.hostname))throw 0;}catch{message.textContent="Please enter a valid TikTok link.";return;}}if(file.size>100*1024*1024){message.textContent="Song video must be under 100 MB.";return;}if(cover&&cover.size>10*1024*1024){message.textContent="Cover image must be under 10 MB.";return;}
  button.disabled=true;button.textContent="UPLOADING...";message.textContent="Please wait...";const paths=[];
  try{const folder=currentUser.id+"/songs/"+Date.now()+"-"+crypto.randomUUID(),safe=f=>f.name.replace(/[^a-zA-Z0-9._-]/g,"_");const videoPath=folder+"/"+safe(file);let {error}=await supabaseClient.storage.from(BUCKET_NAME).upload(videoPath,file,{cacheControl:"3600",upsert:false,contentType:file.type||"video/mp4"});if(error)throw error;paths.push(videoPath);const videoUrl=supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(videoPath).data.publicUrl;let coverUrl=null;if(cover){const coverPath=folder+"/cover-"+safe(cover);const result=await supabaseClient.storage.from(BUCKET_NAME).upload(coverPath,cover,{cacheControl:"3600",upsert:false,contentType:cover.type||"image/jpeg"});if(result.error)throw result.error;paths.push(coverPath);coverUrl=supabaseClient.storage.from(BUCKET_NAME).getPublicUrl(coverPath).data.publicUrl;}
- const description=[artist,related&&related!=="Select related trailer"?"Related trailer: "+related:""].filter(Boolean).join(" • ");const result=await supabaseClient.from("content").insert({title,description,release_at:null,category:"songs",video_format:"horizontal",season:null,episode:null,video_url:videoUrl,thumbnail_url:coverUrl,tiktok_url:null,published:true,homepage_featured:false});if(result.error)throw result.error;document.getElementById("songForm").reset();message.textContent="Song uploaded successfully!";await renderSongs();await renderAdminSongs();
+ const description=[artist,related&&related!=="Select related trailer"?"Related trailer: "+related:""].filter(Boolean).join(" • ");const result=await supabaseClient.from("content").insert({title,description,release_at:null,category:"songs",video_format:"horizontal",season:null,episode:null,video_url:videoUrl,thumbnail_url:coverUrl,tiktok_url:tiktok||null,published:true,homepage_featured:false});if(result.error)throw result.error;document.getElementById("songForm").reset();message.textContent="Song uploaded successfully!";await renderSongs();await renderAdminSongs();
  }catch(err){if(paths.length)await supabaseClient.storage.from(BUCKET_NAME).remove(paths);console.error("Song upload error:",err);message.textContent="Upload failed: "+(err.message||"Check Supabase storage and admin policies.");}
  finally{button.disabled=false;button.textContent="UPLOAD SONG";}
 });
