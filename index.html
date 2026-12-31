@@ -893,6 +893,29 @@ html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover{backgrou
 @media(max-width:850px){.clip-card,.local-library-item{flex-basis:clamp(260px,55vw,340px)!important;width:clamp(260px,55vw,340px)!important}}
 @media(max-width:560px){.clip-card,.local-library-item{flex-basis:270px!important;width:270px!important}.library-thumb{aspect-ratio:16/9!important;height:auto!important}.local-library-grid{gap:11px!important}.clip-info{padding:10px 12px 13px!important}}
 
+
+/* v2.0 homepage title: keep long trailer/song names compact */
+.hero-title{
+  font-size:clamp(28px,3.4vw,44px)!important;
+  line-height:1.08!important;
+  max-width:590px!important;
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  line-clamp:2;
+  overflow:hidden!important;
+  overflow-wrap:anywhere;
+  text-overflow:ellipsis!important;
+}
+@media(max-width:560px){
+  .hero-title{
+    font-size:clamp(25px,6.2vw,32px)!important;
+    line-height:1.08!important;
+    -webkit-line-clamp:2!important;
+    line-clamp:2;
+  }
+}
+
 </style>
 <script id="mr-cinema-v20-final-fixes">
 (function(){
